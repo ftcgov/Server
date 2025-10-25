@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Check your Internet Security</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#1e88e5;
+      --muted:#9aa6b2; --danger:#e53935; --success:#43a047;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background:linear-gradient(180deg,#071226 0%, #08162b 100%); color:#e6eef6;
+      min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px;
+    }
+    .container{
+      width:900px; max-width:96vw; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03); padding:26px; border-radius:12px; box-shadow:0 8px 40px rgba(2,6,23,0.6);
+    }
+    h1{margin:0 0 8px; font-size:22px; letter-spacing:0.2px}
+    p.lead{margin:0 0 18px; color:var(--muted); font-size:14px}
+    .form-row{display:flex; gap:12px; margin-bottom:12px}
+    label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+    input[type="text"]{
+      flex:1; padding:12px 14px; border-radius:8px; background:rgba(255,255,255,0.02);
+      border:1px solid rgba(255,255,255,0.04); color:inherit; font-size:14px;
+    }
+    .btn{
+      background:var(--accent); color:#fff; padding:12px 16px; border-radius:10px; border:0; cursor:pointer;
+      font-weight:600; box-shadow:0 6px 18px rgba(30,136,229,0.12);
+    }
+    .btn.secondary{background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted)}
+    .panel{margin-top:18px; display:grid; grid-template-columns: 1fr 360px; gap:18px}
+    .scanner{
+      background:rgba(255,255,255,0.012); padding:16px; border-radius:10px; border:1px solid rgba(255,255,255,0.02);
+      min-height:260px;
+    }
+    .progress-wrap{display:flex; align-items:center; gap:12px}
+    .progress{
+      flex:1; height:12px; background:rgba(255,255,255,0.04); border-radius:8px; overflow:hidden;
+    }
+    .bar{height:100%; width:0%; background:linear-gradient(90deg,var(--accent), #7cc1ff); transition:width 0.4s linear}
+    .log{margin-top:12px; height:120px; overflow:auto; font-family:monospace; font-size:13px; color:#cfe9ff; background:rgba(0,0,0,0.06); padding:10px; border-radius:8px}
+    .side{
+      background:rgba(255,255,255,0.012); padding:16px; border-radius:10px; border:1px solid rgba(255,255,255,0.02);
+    }
+    .stat-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed rgba(255,255,255,0.02)}
+    .stat-row:last-child{border-bottom:0}
+    .big{font-size:20px; font-weight:700}
+    .small{color:var(--muted); font-size:13px}
+    .report{
+      margin-top:14px; padding:14px; border-radius:8px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+      border:1px solid rgba(255,255,255,0.02)
+    }
+    .report .danger{color:var(--danger); font-weight:800}
+    .report .green{color:var(--success); font-weight:800}
+    .center{display:flex; gap:8px; align-items:center}
+    .muted-xs{color:var(--muted); font-size:12px}
+    footer{margin-top:14px; color:var(--muted); font-size:12px; text-align:center}
+    @media (max-width:880px){ .panel{grid-template-columns:1fr} .side{order:2} }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <h1>Check your Internet Security</h1>
+    <p class="lead">Enter an authorized username and IP address below, then click <strong>Next</strong> to run a 5-minute simulated security analysis of the local network. (This is a mock report for demonstration only.)</p>
+
+    <div class="form-row">
+      <div style="flex:1">
+        <label for="username">Authorized Username</label>
+        <input id="username" type="text" placeholder="e.g. admin_user" value="admin_user">
+      </div>
+      <div style="width:240px">
+        <label for="ip">IP Address</label>
+        <input id="ip" type="text" placeholder="e.g. 192.168.0.101" value="192.168.0.101">
+      </div>
+      <div style="display:flex; align-items:flex-end">
+        <button id="nextBtn" class="btn">Next</button>
+      </div>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <div class="scanner" id="scannerPanel">
+        <div class="progress-wrap">
+          <div style="min-width:160px;">
+            <div class="muted-xs">Scan status</div>
+            <div id="statusTitle" style="font-weight:700; margin-top:2px">Idle — waiting to start</div>
+          </div>
+
+          <div class="progress" aria-hidden="false" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="bar" id="progressBar"></div>
+          </div>
+
+          <div style="width:110px; text-align:right">
+            <div class="muted-xs">Time left</div>
+            <div id="timeLeft" style="font-weight:700">05:00</div>
+          </div>
+        </div>
+
+        <div class="log" id="logArea" aria-atomic="false" aria-live="polite">
+          <!-- logs appear here -->
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:12px">
+          <button id="cancelBtn" class="btn secondary" disabled>Cancel</button>
+          <button id="resetBtn" class="btn secondary" disabled>Reset</button>
+        </div>
+      </div>
+
+      <aside class="side" id="reportSide" aria-hidden="true">
+        <div class="stat-row">
+          <div>
+            <div class="small">Username</div>
+            <div id="repUser" class="big">—</div>
+          </div>
+          <div>
+            <div class="small">IP Address</div>
+            <div id="repIP" class="big">—</div>
+          </div>
+        </div>
+
+        <div class="report" id="finalReport" style="display:none">
+          <div style="display:flex; justify-content:space-between; align-items:center">
+            <div>
+              <div class="small">Security Level</div>
+              <div id="securityLevel" style="font-size:28px; font-weight:900">19%</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small">Hackers Found</div>
+              <div id="hackersFound" class="big">212</div>
+              <div class="small" style="margin-top:6px">Viruses Found: <strong id="virusesFound">15</strong></div>
+            </div>
+          </div>
+
+          <p style="margin-top:12px; font-weight:700" class="danger">Security level is extremely low.</p>
+          <p class="muted-xs" style="margin-top:8px">This mock report is for illustration purposes only. For real network diagnostics, use trusted security tools and proper authorization.</p>
+        </div>
+
+        <div id="placeholder" style="text-align:center; color:var(--muted); padding:28px 6px">
+          <div style="font-weight:700; font-size:18px; margin-bottom:6px">Report</div>
+          <div>Run the scan to generate a detailed report</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>© All rights reserved. This is a simulated security report.</footer>
+  </div>
+
+<script>
+(function(){
+  const nextBtn = document.getElementById('nextBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const progressBar = document.getElementById('progressBar');
+  const timeLeftEl = document.getElementById('timeLeft');
+  const logArea = document.getElementById('logArea');
+  const statusTitle = document.getElementById('statusTitle');
+  const repUser = document.getElementById('repUser');
+  const repIP = document.getElementById('repIP');
+  const finalReport = document.getElementById('finalReport');
+  const placeholder = document.getElementById('placeholder');
+  const securityLevel = document.getElementById('securityLevel');
+  const hackersFound = document.getElementById('hackersFound');
+  const virusesFound = document.getElementById('virusesFound');
+  const reportSide = document.getElementById('reportSide');
+
+  let totalSeconds = 300; // 5 minutes
+  let remaining = totalSeconds;
+  let intervalId = null;
+  let logTimer = null;
+  const fakeEvents = [
+    "Scanning local subnet...",
+    "Enumerating open ports...",
+    "Checking service signatures...",
+    "Analyzing firewall rules...",
+    "Verifying TLS configurations...",
+    "Performing heuristic threat detection...",
+    "Comparing patterns with threat DB...",
+    "Inspecting active connections...",
+    "Validating DNS records...",
+    "Checking for weak credentials...",
+    "Assessing rate-limiting policies...",
+    "Simulating intrusion attempts...",
+    "Gathering telemetry from devices..."
+  ];
+
+  function appendLog(text){
+    const time = new Date().toLocaleTimeString();
+    logArea.innerText = `[${time}] ${text}\\n` + logArea.innerText;
+  }
+
+  function updateTimeDisplay(sec){
+    const m = String(Math.floor(sec/60)).padStart(2,'0');
+    const s = String(sec%60).padStart(2,'0');
+    timeLeftEl.innerText = `${m}:${s}`;
+  }
+
+  function startScan(){
+    const user = document.getElementById('username').value.trim() || 'unknown_user';
+    const ip = document.getElementById('ip').value.trim() || '0.0.0.0';
+    repUser.innerText = user;
+    repIP.innerText = ip;
+
+    placeholder.style.display = 'none';
+    finalReport.style.display = 'none';
+    reportSide.setAttribute('aria-hidden','false');
+
+    nextBtn.disabled = true;
+    cancelBtn.disabled = false;
+    resetBtn.disabled = true;
+    remaining = totalSeconds;
+    updateProgress(0);
+    updateTimeDisplay(remaining);
+    logArea.innerText = '';
+    statusTitle.innerText = 'Initializing scan...';
+    appendLog('Initialization complete.');
+
+    // fake log events at random intervals
+    logTimer = setInterval(()=>{
+      const ev = fakeEvents[Math.floor(Math.random()*fakeEvents.length)];
+      appendLog(ev);
+    }, 8000);
+
+    intervalId = setInterval(()=>{
+      remaining--;
+      const percent = Math.round(((totalSeconds - remaining) / totalSeconds) * 100);
+      updateProgress(percent);
+      updateTimeDisplay(remaining);
+      statusTitle.innerText = `Scanning — ${percent}% complete`;
+
+      // occasional special log
+      if(Math.random() < 0.12){
+        appendLog("Deep packet analysis: pattern match probability 0." + Math.floor(Math.random()*90+10));
+      }
+
+      if(remaining <= 0){
+        finishScan();
+      }
+    }, 1000);
+  }
+
+  function updateProgress(p){
+    if(p < 0) p = 0;
+    if(p > 100) p = 100;
+    progressBar.style.width = p + '%';
+  }
+
+  function finishScan(){
+    clearInterval(intervalId);
+    clearInterval(logTimer);
+    intervalId = null;
+    logTimer = null;
+    updateProgress(100);
+    updateTimeDisplay(0);
+    statusTitle.innerText = 'Scan completed';
+    appendLog('Finalizing and compiling report...');
+    // show final report with the exact requested values
+    setTimeout(()=>{
+      securityLevel.innerText = '19%';
+      securityLevel.style.color = ''; // default
+      // make the "Security level is extremely low" message red by adding class in DOM (already styled)
+      hackersFound.innerText = '212';
+      virusesFound.innerText = '15';
+      finalReport.style.display = 'block';
+      // highlight security level red
+      securityLevel.style.color = '#e53935';
+      // append final log
+      appendLog('Report generated successfully.');
+      nextBtn.disabled = false;
+      cancelBtn.disabled = true;
+      resetBtn.disabled = false;
+    }, 800);
+  }
+
+  function cancelScan(){
+    if(!intervalId && !logTimer) return;
+    clearInterval(intervalId);
+    clearInterval(logTimer);
+    intervalId = null;
+    logTimer = null;
+    statusTitle.innerText = 'Scan canceled';
+    appendLog('Scan canceled by user.');
+    nextBtn.disabled = false;
+    cancelBtn.disabled = true;
+    resetBtn.disabled = false;
+  }
+
+  function resetEverything(){
+    clearInterval(intervalId);
+    clearInterval(logTimer);
+    intervalId = null;
+    logTimer = null;
+    remaining = totalSeconds;
+    updateProgress(0);
+    updateTimeDisplay(totalSeconds);
+    logArea.innerText = '';
+    statusTitle.innerText = 'Idle — waiting to start';
+    placeholder.style.display = 'block';
+    finalReport.style.display = 'none';
+    reportSide.setAttribute('aria-hidden','true');
+    nextBtn.disabled = false;
+    cancelBtn.disabled = true;
+    resetBtn.disabled = true;
+  }
+
+  nextBtn.addEventListener('click', startScan);
+  cancelBtn.addEventListener('click', cancelScan);
+  resetBtn.addEventListener('click', resetEverything);
+
+  // initialize display
+  updateTimeDisplay(totalSeconds);
+})();
+</script>
+</body>
+</html>
